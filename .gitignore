@@ -1,0 +1,17 @@
+# Secrets — never commit real credentials
+.env
+code/.env
+
+# Python virtualenv
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Working files: downloads, generated CSVs, logs, error screenshots
+paymentus/
+
+# macOS
+.DS_Store
