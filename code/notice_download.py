@@ -55,7 +55,18 @@ def _load_dotenv(path: Path) -> None:
     """
     if not path.exists():
         return
-    for raw in path.read_text(encoding="utf-8").splitlines():
+    # .env is often saved by Notepad as ANSI/cp1252 (or UTF-8 with a BOM), so a
+    # strict UTF-8 read can choke on bytes like 0x97 (em dash). Decode
+    # tolerantly: UTF-8 (with BOM), then Windows-1252, then latin-1 (never fails).
+    data = path.read_bytes()
+    text = None
+    for enc in ("utf-8-sig", "cp1252", "latin-1"):
+        try:
+            text = data.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    for raw in text.splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
