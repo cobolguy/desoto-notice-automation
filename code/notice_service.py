@@ -26,8 +26,8 @@ VENV_PY = PROJECT_ROOT / ".venv" / "Scripts" / "python.exe"
 PIPELINE = PROJECT_ROOT / "code" / "notice_pipeline.py"
 LOG_DIR = PROJECT_ROOT / "paymentus" / "logs"
 
-RUN_HOUR = 22    # 10 PM, local time
-RUN_MINUTE = 0
+RUN_HOUR = 14    # TEMP TEST 2:30 PM — REVERT TO 22 (10 PM) AFTER TEST
+RUN_MINUTE = 30
 
 
 def log(msg: str) -> None:
