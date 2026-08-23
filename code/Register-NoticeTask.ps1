@@ -53,16 +53,29 @@ $settings = New-ScheduledTaskSettingsSet `
 $cred = Get-Credential -UserName $RunAsUser `
     -Message "Password for the account that runs the task (needs share write + read of code\.env)"
 
-Register-ScheduledTask `
-    -TaskName $TaskName `
-    -Action $action `
-    -Trigger $trigger `
-    -Settings $settings `
-    -User $cred.UserName `
-    -Password $cred.GetNetworkCredential().Password `
-    -RunLevel Limited `
-    -Description "Downloads Notice-Export.xlsx from Tyler Hub, formats it for Paymentus, and delivers the CSV to the file share. See docs/notice-automation-deployment.md." `
-    -Force
+try {
+    Register-ScheduledTask `
+        -TaskName $TaskName `
+        -Action $action `
+        -Trigger $trigger `
+        -Settings $settings `
+        -User $cred.UserName `
+        -Password $cred.GetNetworkCredential().Password `
+        -RunLevel Limited `
+        -Description "Downloads Notice-Export.xlsx from Tyler Hub, formats it for Paymentus, and delivers the CSV to the file share. See docs/notice-automation-deployment.md." `
+        -Force `
+        -ErrorAction Stop
+}
+catch {
+    Write-Host ""
+    Write-Host "FAILED to register the task: $($_.Exception.Message)" -ForegroundColor Red
+    if ("$($_.Exception.Message)" -match "0x80070005|Access is denied") {
+        Write-Host "Access denied even when elevated usually means a GPO/right on this" -ForegroundColor Yellow
+        Write-Host "server blocks task registration. This needs IT (Matthew). The run-as" -ForegroundColor Yellow
+        Write-Host "account ($($cred.UserName)) also needs the 'Log on as a batch job' right." -ForegroundColor Yellow
+    }
+    exit 1
+}
 
 Write-Host ""
 Write-Host "Registered scheduled task '$TaskName'." -ForegroundColor Green
