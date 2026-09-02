@@ -175,8 +175,15 @@ def navigate_and_download(page: Page) -> Download:
     # isn't in the DOM until we surface it. Use the grid's built-in find
     # (Ctrl+F / brow_find icon) to locate + select the fixed filename. This is
     # what makes it work reliably headless, not just headed.
-    page.wait_for_selector("text=Choose the Exported File", timeout=STEP_TIMEOUT_MS)
-    page.locator("[data-gqa-name='brow_find']").click()
+    #
+    # Wait on the find button itself (the element we're about to click) rather
+    # than the page-title text: "Choose the Exported File" resolves to 3 nodes
+    # and the first in DOM order is a hidden template span, so a text-selector
+    # wait times out waiting for that hidden node to become visible even though
+    # the page rendered fine.
+    find_btn = page.locator("[data-gqa-name='brow_find']")
+    find_btn.wait_for(state="visible", timeout=STEP_TIMEOUT_MS)
+    find_btn.click()
     page.wait_for_timeout(600)
     page.keyboard.type(EXPORT_FILENAME)
     page.wait_for_timeout(400)
