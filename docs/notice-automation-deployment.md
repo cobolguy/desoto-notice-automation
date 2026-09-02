@@ -28,6 +28,10 @@ Runs as a Windows Scheduled Task on the Desoto internal box, daily at 10 PM CST.
   row isn't in the DOM until surfaced. The script uses the grid's built-in find
   (`brow_find` / Ctrl+F), types the filename, then **double-clicks** the row to
   download (double-click = select + Accept).
+- Before clicking find, the script waits for the **`brow_find` button to be
+  visible** — *not* the page title "Choose the Exported File". That title text
+  renders as 3 DOM nodes and the first is a hidden template span, so waiting on
+  the text selector times out even though the page loaded fine (see Gotchas).
 - Must run with the **full Chromium** (`channel="chromium"`), not the headless
   shell — the Tyler SPA renders blank in the shell. Works headless this way.
 - Credentials are read from `code/.env` **in Python** (not shell-sourced), so
@@ -84,6 +88,15 @@ Runs as a Windows Scheduled Task on the Desoto internal box, daily at 10 PM CST.
 - **Selectors:** if Tyler changes the app, the likely break points are the login
   fields, `NOTICE_FT_URL`, "Download from export directory", or `brow_find`. Re-capture
   with `python -m playwright codegen <url>` and update `notice_download.py`.
+- **60s timeout on "Choose the Exported File" (fixed 2026-09-01):** the download
+  step used to time out on `wait_for_selector("text=Choose the Exported File")`
+  even though the File Transfer page had rendered. That title text resolves to 3
+  DOM nodes and Playwright waits for the *first* — a hidden template span — to
+  become visible, which never happens. Fix: wait for the visible `brow_find`
+  button (the element clicked next) instead of the ambiguous title text. If a
+  similar hang reappears on another step, prefer waiting on the specific element
+  you act on, and add `>> visible=true` (or `.filter(visible=True)`) when a text
+  match could resolve to multiple nodes.
 - **Server deprecation:** this box is slated for retirement. To move: copy the
   project folder to the new box and redo steps 1–6. Keep the bundle self-contained
   so it's lift-and-shift.
