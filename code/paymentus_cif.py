@@ -1,6 +1,7 @@
 """Extract and schedule the 36-column DeSoto CIF independently of Notice Export."""
 
 import argparse
+import codecs
 import csv
 import hashlib
 import json
@@ -55,10 +56,28 @@ def read_rows(output):
     return records
 
 
+def read_sql_password(path):
+    content = path.read_bytes()
+    if content.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        password = content.decode("utf-16")
+    else:
+        try:
+            password = content.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            password = content.decode("cp1252")
+    password = password.rstrip("\r\n")
+    if not password or any(char in password for char in "\r\n\0"):
+        raise ValueError("The SQL password file must contain one nonempty password line")
+    return password
+
+
 def extract(output):
     env = os.environ.copy()
     if password_file := env.pop("CIF_SQL_PASSWORD_FILE", None):
-        env["SQLCMDPASSWORD"] = Path(password_file).read_text(encoding="utf-8-sig").rstrip("\r\n")
+        try:
+            env["SQLCMDPASSWORD"] = read_sql_password(Path(password_file))
+        except UnicodeError:
+            raise ValueError("Save the SQL password file as UTF-8, UTF-16 with BOM, or Windows-1252") from None
     if not env.get("SQLCMDPASSWORD"):
         raise ValueError("Set CIF_SQL_PASSWORD_FILE or SQLCMDPASSWORD")
     cmd = [
