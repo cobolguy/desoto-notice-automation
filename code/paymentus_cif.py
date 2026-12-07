@@ -92,7 +92,19 @@ def extract(output):
         cmd.append("-C")
     result = subprocess.run(cmd, env=env, capture_output=True, timeout=300)
     if result.returncode:
-        raise RuntimeError(f"sqlcmd exited {result.returncode}; check Munis routing, credentials and TLS")
+        diagnostics = (result.stderr.decode("utf-8", errors="replace"),
+                       result.stdout.decode("utf-8", errors="replace"),
+                       output.read_text(encoding="utf-16", errors="replace") if output.exists() else "")
+        lines = []
+        for diagnostic in diagnostics:
+            for line in diagnostic.splitlines():
+                line = line.strip()
+                if line.startswith(("Sqlcmd:", "Msg ")):
+                    safe = line.replace(env["SQLCMDPASSWORD"], "[REDACTED]")
+                    if safe not in lines:
+                        lines.append(safe)
+        detail = "\n".join(lines[:8]) or "No sqlcmd diagnostic captured."
+        raise RuntimeError(f"sqlcmd exited {result.returncode}.\n{detail}")
     return read_rows(output)
 
 
